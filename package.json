@@ -1,21 +1,24 @@
 {
-  "name": "clients",
-  "version": "0.0.0",
+  "name": "node-mongo",
+  "version": "1.0.0",
   "private": true,
+  "description": "Aplicação Express + MongoDB que consulta cidades por CEP (ViaCEP) e guarda temperaturas.",
   "scripts": {
-    "start": "node ./bin/www"
+    "start": "node ./bin/www",
+    "dev": "nodemon ./bin/www"
+  },
+  "engines": {
+    "node": ">=18"
   },
   "dependencies": {
-    "body-parser": ">=1.15.2",
-    "cookie-parser": ">=1.4.3",
-    "date-format": ">=0.0.2",
-    "debug": ">=2.2.0",
-    "ejs": "^2.5.1",
-    "express": "^4.14.0",
-    "mongodb": "^2.2.7",
-    "mongoose": "^4.8.2",
-    "morgan": ">=1.7.0",
-    "node-fetch": "^2.6.1",
-    "serve-favicon": ">=2.3.0"
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.4.7",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "mongoose": "^8.9.3",
+    "morgan": "^1.10.0"
+  },
+  "devDependencies": {
+    "nodemon": "^3.1.9"
   }
 }

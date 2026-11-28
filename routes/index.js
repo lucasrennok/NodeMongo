@@ -1,90 +1,67 @@
-var express = require('express');
-var router = express.Router();
-const fetch = require("node-fetch");
+const express = require('express');
+const router = express.Router();
+const { Cidade } = require('../db');
 
 /* GET home page. */
-router.get('/', function(req, res, next) {
+router.get('/', (req, res) => {
   res.render('index', { title: 'Express' });
 });
 
-/* GET cidadelist page. */
-router.get('/cidadelist', function(req, res) {
-    var db = require("../db");
-    var cidades = db.Mongoose.model('prova', db.cidadeSchema, 'prova');
-    cidades.find({}).lean().exec(
-       function (e, docs) {
-           res.render('cidadelist', { "cidadelist": docs });
-       });
+/* GET lista de cidades. */
+router.get('/cidadelist', async (req, res, next) => {
+  try {
+    const cidadelist = await Cidade.find({}).lean();
+    res.render('cidadelist', { cidadelist });
+  } catch (err) {
+    next(err);
+  }
 });
 
-router.get('/cidadeerro', function(req, res, next) {
-    res.render('cidadeerro', { title: 'Erro Cep procura' });
-  });
-
-router.get('/procuracidade', function(req, res, next) {
-    res.render('procuracidade', { title: 'Cep procura' });
-  });
-  
-/* POST to Add cidade Service */
-router.post('/searchcidade', function (req, res) {
-
-    // request
-    var db = require("../db");
-    var cep = req.body.cep;
-
-    var dataResp = undefined;
-    fetch(`https://viacep.com.br/ws/${encodeURIComponent(cep)}/json/`).then(function(resp){
-       return resp.json();
-    })
-    .then((jsonData) => {
-        dataResp = jsonData;
-        console.log(jsonData);
-        
-        var cidadeProcurar = dataResp.localidade;
-        console.log(cidadeProcurar)
-
-        var cidades = db.Mongoose.model('prova', db.cidadeSchema, 'prova');
-        var cidade = cidades.find({ cidade: cidadeProcurar });
-        cidade.lean().exec(
-            function (e, docs) {
-                console.log(docs)
-                if(docs.length == 0){
-                    res.redirect("cidadeerro");
-                }else{
-                    res.render('cidadeespecifica', { "cidadeespecifica": docs });
-                }
-            });
-    })
-    .catch(function(error) {
-        console.log(error);
-        res.redirect("cidadeerro");
-    });
+router.get('/cidadeerro', (req, res) => {
+  res.render('cidadeerro', { title: 'Erro Cep procura' });
 });
 
-/* GET newcidade page. */
-router.get('/newcidade', function (req, res, next) {
-    res.render('newcidade', { title: 'Nova cidade' });
+router.get('/procuracidade', (req, res) => {
+  res.render('procuracidade', { title: 'Cep procura' });
 });
 
-/* POST to Add cidade Service */
-router.post('/addcidade', function (req, res) {
+/* POST procura cidade a partir de um CEP (ViaCEP). */
+router.post('/searchcidade', async (req, res) => {
+  try {
+    const cep = req.body.cep;
+    const resp = await fetch(
+      `https://viacep.com.br/ws/${encodeURIComponent(cep)}/json/`
+    );
+    const data = await resp.json();
 
-    var db = require("../db");
-    var cidadecidade = req.body.cidade;
-    var cidadetemp = req.body.temp;
+    if (data.erro) {
+      return res.redirect('cidadeerro');
+    }
 
-    var cidades = db.Mongoose.model('prova', db.cidadeSchema, 'prova');
-    var cidade = new cidades({ cidade: cidadecidade, temp: cidadetemp });
-    cidade.save(function (err) {
-        if (err) {
-            console.log("Error! " + err.message);
-            return err;
-        }
-        else {
-            console.log("Post saved");
-            res.redirect("cidadelist");
-        }
-    });
+    const docs = await Cidade.find({ cidade: data.localidade }).lean();
+    if (docs.length === 0) {
+      return res.redirect('cidadeerro');
+    }
+    res.render('cidadeespecifica', { cidadeespecifica: docs });
+  } catch (err) {
+    console.error(err);
+    res.redirect('cidadeerro');
+  }
+});
+
+/* GET formulário de nova cidade. */
+router.get('/newcidade', (req, res) => {
+  res.render('newcidade', { title: 'Nova cidade' });
+});
+
+/* POST adiciona uma cidade. */
+router.post('/addcidade', async (req, res, next) => {
+  try {
+    await Cidade.create({ cidade: req.body.cidade, temp: req.body.temp });
+    res.redirect('cidadelist');
+  } catch (err) {
+    next(err);
+  }
 });
 
 module.exports = router;

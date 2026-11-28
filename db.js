@@ -1,10 +1,20 @@
-var mongoose = require('mongoose');
-mongoose.connect('mongodb://localhost:27017/prova');
+const mongoose = require('mongoose');
 
-var cidadeSchema = new mongoose.Schema({
+const MONGODB_URI = process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/prova';
+
+mongoose
+  .connect(MONGODB_URI)
+  .then(() => console.log('Conectado ao MongoDB'))
+  .catch((err) => console.error('Erro ao conectar ao MongoDB:', err.message));
+
+const cidadeSchema = new mongoose.Schema(
+  {
     cidade: String,
-    temp: String
-}, { collection: 'prova' }
+    temp: String,
+  },
+  { collection: 'prova' }
 );
 
-module.exports = { Mongoose: mongoose, cidadeSchema: cidadeSchema }
+const Cidade = mongoose.model('Cidade', cidadeSchema);
+
+module.exports = { mongoose, Cidade };
